@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flexbox Schritt für Schritt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: Klar, ruhig, für den Beamer im Klassenraum – große Schrift, starker Kontrast.
+IDEA: Ein Code-Editor neben einem Browserfenster, wie beim echten Arbeiten.
+PICTURE: Das Browserfenster mit den Karten, die sich bei jedem Schritt sichtbar neu anordnen.
+COLOUR and TYPE: Elternelement Petrol, Kindelemente Orange – in Code und Vorschau gleich. Atkinson Hyperlegible + JetBrains Mono.
+LAYOUT: Schritt-Text oben, darunter Code links und Browser rechts; unter 980px gestapelt.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f0eb,#13161b);--ink:light-dark(#1b1d22,#eceae4);--muted:light-dark(#5b5f68,#a4a8b0);
+--card:light-dark(#ffffff,#1d2128);--line:light-dark(#dcd8cf,#2e333c);
+--eltern:#0e8a8c;--kind:#e07a2e;--quer:#8a5cc7;--code:#1a1e26;--codeink:#e6e3dc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1480px;margin:0 auto}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 16px}
+.legende{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px;margin-bottom:16px}
+.legende span{display:inline-flex;align-items:center;gap:8px}
+.legende i{width:16px;height:16px;border-radius:4px;display:inline-block}
+
+.kapitel{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:16px}
+.kap{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.kap strong{font-size:14px;color:var(--muted);margin-right:4px;width:100%}
+.kap button{width:44px;padding:0}
+.kap button.aktiv{background:var(--ink);color:var(--bg)}
+
+.schritt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:start}
+.nr{grid-row:span 4;width:52px;height:52px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:22px;font-weight:700}
+.auf{font-size:14px;font-weight:700;color:var(--muted)}
+.schritt h2{margin:0;font-size:24px;line-height:1.2}
+.schritt p{margin:0;max-width:80ch}
+.merk{margin-top:6px!important;font-weight:700;color:var(--eltern)}
+
+.steuer{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button.prim{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,.tok:focus-visible,input:focus-visible{outline:3px solid var(--kind);outline-offset:2px}
+
+.haupt{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+.editor{background:var(--code);color:var(--codeink);border-radius:14px;overflow:hidden}
+.tab{font:700 13px "JetBrains Mono",monospace;padding:10px 16px;background:#11141a;color:#9aa0aa;display:flex;justify-content:space-between}
+pre{margin:0;padding:12px 16px;font:14px/1.65 "JetBrains Mono",monospace;overflow-x:auto;white-space:pre}
+.line{display:block;border-left:4px solid transparent;padding-left:8px;margin-left:-12px;border-radius:2px}
+.line[data-r=e]{border-left-color:var(--eltern)}
+.line[data-r=k]{border-left-color:var(--kind)}
+.line:hover{background:#ffffff14}
+.neu{animation:neu 1.8s ease-out}
+@keyframes neu{0%{background:#e07a2e77}100%{background:transparent}}
+.tok{border-radius:4px;cursor:help;border-bottom:1px dashed #ffffff55}
+.tok:hover,.tok.an{background:#ffffff22}
+.c-tag{color:#7cc4ff}.c-attr{color:#c3a6ff}.c-str{color:#a5d98a}.c-sel-e{color:#3fd0d2;font-weight:700}.c-sel-k{color:#ffa45c;font-weight:700}.c-prop{color:#7cc4ff}.c-val{color:#f5d76e}.c-kom{color:#7c8390;font-style:italic}
+.tip{border-top:1px solid #2b303a;padding:14px 16px;font-size:16px;min-height:104px;background:#20252e}
+.tip b{color:#fff}
+
+.vorschau{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.regler{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:10px;font-weight:700}
+.regler input{flex:1 1 180px;accent-color:var(--eltern);height:28px}
+.regler output{font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.chips{display:grid;gap:8px;margin-bottom:12px}
+.chips:empty{display:none}
+.chiprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chiprow code{font:700 14px "JetBrains Mono",monospace;color:var(--eltern);margin-right:4px;white-space:nowrap}
+.chiprow button{min-height:40px;padding:0 12px;font:700 14px "JetBrains Mono",monospace;border-width:2px;border-color:var(--line)}
+.chiprow button[aria-pressed=true]{background:var(--kind);border-color:var(--kind);color:#1b1d22}
+.vwrap{position:relative;overflow:hidden}
+.browser{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;color:#1b1d22;border:2px solid #b9b5ac;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px #0002}
+.bar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:#e9e6df;border-bottom:1px solid #cfcac0;font:13px "JetBrains Mono",monospace;color:#555}
+.bar i{width:11px;height:11px;border-radius:50%;background:#d4cfc4}
+.bar span{margin-left:10px}
+#demo{padding:16px 16px 22px;min-height:330px;font-family:"Atkinson Hyperlegible",sans-serif}
+.fade{animation:fade .5s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.hinweis-klein{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* ===== Nur Optik der Vorschau – das Layout kommt allein aus dem Code links ===== */
+:where(#demo) *{box-sizing:content-box}
+:where(#demo .box){position:relative;padding:34px 10px 12px;border:3px dashed var(--eltern);border-radius:8px;background:#0e8a8c0d}
+#demo .box::before{content:attr(data-label);position:absolute;top:6px;left:10px;font:700 15px "JetBrains Mono",monospace;color:var(--eltern);white-space:nowrap}
+:where(#demo .hinweise){margin-top:24px}
+:where(#demo .karte){position:relative;padding:12px;border:3px solid var(--kind);border-radius:8px;background:#fff2e6}
+:where(#demo .karte b){display:block;font-size:24px}
+:where(#demo .karte h3){margin:0 0 4px;font-size:24px}
+:where(#demo .karte p){margin:4px 0;font-size:17px;line-height:1.35}
+:where(#demo .karte p.extra){background:#ffe2c4;border-radius:4px;padding:2px 4px}
+:where(#demo .hinweise p){margin:0;padding:8px 10px;background:#fff4d6;border-left:5px solid #e0a800;font-size:17px}
+.mess{display:block;margin-top:6px;font:14px/1.35 "JetBrains Mono",monospace;color:#7a4a1e;white-space:pre}
+.mess:empty{display:none}
+.karte.klein .mess{color:#c0262d;font-weight:700}
+.zeige-rest .karte::after{content:"Rest der Zeile bleibt leer";position:absolute;top:-3px;bottom:-3px;left:calc(100% + 8px);width:calc(var(--row) - 100% - 14px);display:grid;place-items:center;font:700 14px "Atkinson Hyperlegible",sans-serif;color:#8a857a;border:2px dashed #bdb7aa;border-radius:8px;background:repeating-linear-gradient(135deg,#0000 0 8px,#00000008 8px 16px)}
+.ax{position:absolute;display:none;font:700 14px "JetBrains Mono",monospace;pointer-events:none;white-space:nowrap}
+.mit-achsen{margin-right:30px;margin-bottom:30px}
+.mit-achsen>.ax{display:block}
+.ax.haupt{color:var(--eltern)}.ax.quer{color:var(--quer)}
+.ax.h{left:0;right:0;bottom:-24px;border-top:2px solid}
+.ax.h::after{content:"";position:absolute;right:-4px;top:-7px;border:6px solid transparent;border-left:10px solid currentColor}
+.ax.h span{position:absolute;right:16px;top:1px}
+.ax.v{top:0;bottom:0;right:-24px;border-left:2px solid}
+.ax.v::after{content:"";position:absolute;bottom:-4px;left:-7px;border:6px solid transparent;border-top:10px solid currentColor}
+.ax.v span{position:absolute;top:6px;left:4px;writing-mode:vertical-rl}
+.ax.quer{border-style:dashed}
+.hl-e{box-shadow:0 0 0 6px #0e8a8c66}
+.hl-k{box-shadow:0 0 0 6px #e07a2e77}
+
+.gross-btn{min-height:40px;padding:0 12px;font-size:15px}
+body.gross .haupt{grid-template-columns:minmax(0,1fr)}
+body.gross .vorschau{order:-1}
+body.gross .editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+body.gross .editor>:nth-child(1){grid-area:1/1}body.gross .editor>:nth-child(2){grid-area:2/1}
+body.gross .editor>:nth-child(3){grid-area:1/2}body.gross .editor>:nth-child(4){grid-area:2/2}
+body.gross .editor>:nth-child(5){grid-area:3/1/4/3}
+@media(max-width:980px){.haupt{grid-template-columns:minmax(0,1fr)}.vorschau{order:-1}}
+@media(max-width:600px){.schritt{grid-template-columns:minmax(0,1fr)}.nr{grid-row:auto;width:44px;height:44px;font-size:18px}pre{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.neu,.fade{animation:none}}
+</style>
+<style id="dyn"></style>
+</head>
+<body>
+<div class="band">
+  <h1>Flexbox Schritt für Schritt</h1>
+  <p class="sub">Arbeitsblatt 6AB-2: von der Wiederholung bis zur fertigen Kursübersicht.</p>
+  <div class="legende">
+    <span><i style="background:var(--eltern)"></i>Elternelement (Flex-Container)</span>
+    <span><i style="background:var(--kind)"></i>Kindelemente (Flex-Items)</span>
+    <span>Code antippen oder mit der Maus darüberfahren → Erklärung · Pfeiltasten ← → blättern</span>
+  </div>
+
+  <div class="kapitel" id="kapitel"></div>
+
+  <div class="schritt" aria-live="polite">
+    <div class="nr" id="nr">1</div>
+    <div class="auf" id="auf"></div>
+    <h2 id="titel"></h2>
+    <p id="text"></p>
+    <p class="merk" id="merk"></p>
+  </div>
+
+  <div class="steuer">
+    <button id="zurueck">← Zurück</button>
+    <button id="weiter" class="prim">Weiter →</button>
+    <button id="nochmal">↻ Schritt wiederholen</button>
+  </div>
+
+  <div class="haupt">
+    <div class="editor">
+      <div class="tab"><span id="htmlname">index.html</span><span>HTML</span></div>
+      <pre id="html"></pre>
+      <div class="tab"><span id="cssname">style.css</span><span>CSS</span></div>
+      <pre id="css"></pre>
+      <div class="tip" id="tip"></div>
+    </div>
+
+    <div class="vorschau">
+      <div class="chips" id="chips"></div>
+      <div class="regler">
+        <label for="vw">Browserfenster</label>
+        <input type="range" id="vw" min="300" max="760" step="1" value="760">
+        <output id="vwout">760px</output>
+        <button class="gross-btn" id="gross" aria-pressed="false">⤢ Große Vorschau</button>
+      </div>
+      <div class="vwrap" id="vwrap">
+        <div class="browser" id="browser">
+          <div class="bar"><i></i><i></i><i></i><span id="tabname">index.html</span></div>
+          <div id="demo"></div>
+        </div>
+      </div>
+      <p class="hinweis-klein" id="optik"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- Erklärungen zu jedem Codeteil ---------- */
+const TIP = {
+  'html:reihe': '<b>&lt;div class="reihe"&gt;</b> ist das <b>Elternelement</b>. Es umschließt die Karten. Hier gehört <b>display: flex;</b> hin.',
+  'html:angebote': '<b>&lt;div class="angebote"&gt;</b> ist das <b>Elternelement</b> der Workshop-Karten – der Flex-Container.',
+  'html:karte': '<b>&lt;section class="karte"&gt;</b> ist ein <b>direktes Kindelement</b>. section ist ein <b>Blockelement</b>: Es beginnt immer in einer neuen Zeile.',
+  'html:extra': 'Zwei <b>zusätzliche Absätze</b> (Aufgabe 3). Die CSS-Karte wird dadurch <b>höher</b> als die anderen – so wird align-items sichtbar.',
+  'html:hinweise': '<b>&lt;div class="hinweise"&gt;</b> ist ein <b>zweites Elternelement</b> (Aufgabe 4). Seine Kinder sind die drei p-Elemente.',
+  'html:hp': 'Ein <b>p-Element</b> – direktes Kind von .hinweise und damit ein Flex-Item.',
+  'sel:.reihe': '<b>.reihe</b> ist der Selektor. Er wählt das Element mit class="reihe" – das <b>Elternelement</b>.',
+  'sel:.angebote': '<b>.angebote</b> wählt das <b>Elternelement</b> der Karten. Alles hier steuert die <b>Anordnung</b> der Kinder.',
+  'sel:.karte': '<b>.karte</b> wählt <b>alle</b> Elemente mit class="karte" – die <b>Kindelemente</b>. Hier stehen Größe und Aussehen jeder Karte.',
+  'sel:.hinweise': '<b>.hinweise</b> wählt den Hinweis-Bereich – ein eigener Flex-Container.',
+  'leer': 'Noch kein CSS: Der Browser nutzt seine <b>Standardeinstellungen</b>. Blockelemente sind so breit wie ihr Elternelement und stehen untereinander.',
+  'display:flex': '<b>display: flex;</b> macht das Element zum <b>Flex-Container</b>. Es wirkt auf die <b>direkten Kinder</b>: Sie werden entlang der Hauptachse angeordnet.',
+  'flex-wrap:wrap': '<b>flex-wrap: wrap;</b> erlaubt den <b>Umbruch</b>: Reicht der Platz nicht, wandern Elemente in die nächste Zeile – statt zu schrumpfen.',
+  'width': '<b>width</b> legt die Breite fest. Es ändert aber nichts daran, dass Blockelemente in einer <b>neuen Zeile</b> beginnen.',
+  'padding': '<b>padding</b> ist der <b>Innenabstand</b> zwischen Inhalt und Rahmen. Bei content-box kommt er zur width <b>dazu</b>.',
+  'border': '<b>border</b> ist der <b>Rahmen</b>. Bei content-box kommt seine Dicke links und rechts zur width <b>dazu</b>.',
+  'background-color': '<b>background-color</b> färbt den Hintergrund der Karte – reine Gestaltung, kein Einfluss aufs Layout.',
+  'box-sizing:border-box': '<b>box-sizing: border-box;</b> – die angegebene width <b>enthält</b> padding und border. Standard wäre content-box: Dort kommen sie noch dazu.',
+  'gap': '<b>gap</b> setzt einen <b>festen Abstand zwischen</b> den Flex-Elementen – nicht am Rand. Gilt auch zwischen umgebrochenen Zeilen.',
+  'justify-content:flex-start': '<b>justify-content: flex-start;</b> (Standard) – alle Elemente am <b>Anfang der Hauptachse</b>, der freie Platz bleibt am Ende.',
+  'justify-content:center': '<b>justify-content: center;</b> – die Elemente stehen in der <b>Mitte</b>, der freie Platz wird links und rechts gleich verteilt.',
+  'justify-content:space-between': '<b>justify-content: space-between;</b> – erstes und letztes Element am Rand, der freie Platz <b>dazwischen</b> gleichmäßig.',
+  'justify-content:space-around': '<b>justify-content: space-around;</b> – jedes Element bekommt links und rechts <b>gleich viel Platz</b>; am Rand ist er halb so groß wie dazwischen.',
+  'align-items:stretch': '<b>align-items: stretch;</b> (Standard) – alle Elemente einer Zeile werden <b>so hoch wie das höchste</b> (Querachse).',
+  'align-items:flex-start': '<b>align-items: flex-start;</b> – die Elemente stehen am <b>Anfang der Querachse</b> und behalten ihre eigene Höhe.',
+  'align-items:center': '<b>align-items: center;</b> – die Elemente werden auf der <b>Querachse zentriert</b>.',
+  'flex-direction:row': '<b>flex-direction: row;</b> (Standard) – die <b>Hauptachse</b> läuft waagerecht von links nach rechts.',
+  'flex-direction:column': '<b>flex-direction: column;</b> – die <b>Hauptachse</b> läuft senkrecht von oben nach unten. Haupt- und Querachse tauschen!',
+  'height': '<b>height</b> (nur zum Ausprobieren): Erst wenn der Container höher ist als sein Inhalt, gibt es senkrecht <b>freien Platz</b>, den justify-content in column verteilen kann.'
+};
+const tipFor = (p, v) => TIP[p + ':' + v] || TIP[p] || '';
+const DEFAULT_TIP = 'Fahren Sie mit der Maus über einen Codeteil oder tippen Sie ihn an – hier steht dann, wofür er zuständig ist.';
+
+/* ---------- Schritte ---------- */
+const P = (p, v, neu) => ({p, v, neu: !!neu});
+const V = (p, werte, v, neu) => ({p, werte, v, neu: !!neu});
+const KARTE2 = (...extra) => ({sel: '.karte', r: 'k', props: [P('width', '240px'), P('padding', '15px'), P('border', '3px solid #e07a2e'), P('background-color', '#fff2e6'), ...extra]});
+
+const STEPS = [
+  {kap: 1, auf: 'Wiederholung', titel: 'Nur HTML – Blockelemente stehen untereinander',
+   text: 'section ist ein Blockelement. Jedes Blockelement beginnt in einer neuen Zeile und ist so breit wie sein Elternelement.',
+   merk: 'Blockelemente beginnen standardmäßig in einer neuen Zeile.',
+   css: [], vw: 760, vmax: 760, mess: 'width'},
+  {kap: 1, auf: 'Wiederholung', titel: 'width: 300px – schmaler, aber immer noch untereinander',
+   text: 'Die Karten sind jetzt 300px breit. Trotzdem rutscht Karte 2 nicht nach oben: Der Rest der Zeile bleibt leer, weil jedes Blockelement eine eigene Zeile beginnt.',
+   merk: 'width regelt die Breite – nicht die Anordnung. Deshalb reicht width allein nicht aus.',
+   css: [{sel: '.karte', r: 'k', props: [P('width', '300px', 1)]}], vw: 760, vmax: 760, rest: true, mess: 'width'},
+  {kap: 1, auf: 'Wiederholung', titel: 'display: flex – das Elternelement ordnet seine Kinder an',
+   text: 'display: flex steht im Elternelement .reihe. Seine direkten Kinder werden zu Flex-Items und stehen entlang der Hauptachse nebeneinander.',
+   merk: 'display: flex steht im Elternelement und ordnet dessen direkte Kindelemente an.',
+   css: [{sel: '.reihe', r: 'e', props: [P('display', 'flex', 1)]}, {sel: '.karte', r: 'k', props: [P('width', '300px')]}], vw: 760, vmax: 760, achsen: true, mess: 'width'},
+  {kap: 1, auf: 'Wiederholung', titel: 'Fenster wird schmaler – ohne Umbruch schrumpfen die Karten',
+   text: 'Kein neuer Code! Das Browserfenster wird kleiner. Ohne flex-wrap bleiben die Karten in einer Zeile und werden schmaler als 300px (rot markiert).',
+   merk: 'Ohne Umbruch dürfen Flexelemente standardmäßig schrumpfen.',
+   css: [{sel: '.reihe', r: 'e', props: [P('display', 'flex')]}, {sel: '.karte', r: 'k', props: [P('width', '300px')]}], vw: 450, vmax: 760, achsen: true, mess: 'width'},
+  {kap: 1, auf: 'Wiederholung', titel: 'flex-wrap: wrap – bei Platzmangel in die nächste Zeile',
+   text: 'Mit Umbruch behalten die Karten ihre 300px. Was nicht mehr in die Zeile passt, wandert in die nächste Zeile. Ziehen Sie den Regler nach rechts: Ist genug Platz, stehen sie wieder nebeneinander.',
+   merk: 'Mit flex-wrap: wrap dürfen Elemente bei Platzmangel in die nächste Zeile wechseln.',
+   css: [{sel: '.reihe', r: 'e', props: [P('display', 'flex'), P('flex-wrap', 'wrap', 1)]}, {sel: '.karte', r: 'k', props: [P('width', '300px')]}], vw: 450, vmax: 760, achsen: true, mess: 'width'},
+
+  {kap: 2, auf: 'Aufgabe 1 – Grundstruktur', titel: '4 × 240px = 960px … warum bricht die vierte Karte um?',
+   text: 'Vier Karten mit width: 240px, dazu padding, border und Hintergrundfarbe. Eigentlich müssten alle vier nebeneinander passen – aber die vierte Karte rutscht nach unten. Schauen Sie auf die Messwerte: Standard ist box-sizing: content-box, also kommen padding und border zur Breite dazu.',
+   merk: 'content-box (Standard): Gesamtbreite = width + padding + border.',
+   css: [{sel: '.angebote', r: 'e', props: [P('display', 'flex', 1), P('flex-wrap', 'wrap', 1)]}, {sel: '.karte', r: 'k', props: [P('width', '240px', 1), P('padding', '15px', 1), P('border', '3px solid #e07a2e', 1), P('background-color', '#fff2e6', 1)]}],
+   vw: 1100, vmax: 1300, mess: 'box'},
+  {kap: 2, auf: 'Aufgabe 1 – Grundstruktur', titel: 'box-sizing: border-box – die Breite stimmt',
+   text: 'Mit box-sizing: border-box enthält width bereits Innenabstand und Rahmen. Jede Karte ist jetzt genau 240px breit – alle vier passen in eine Zeile.',
+   merk: 'border-box: Gesamtbreite = width (padding und border sind schon enthalten).',
+   css: [{sel: '.angebote', r: 'e', props: [P('display', 'flex'), P('flex-wrap', 'wrap')]}, KARTE2(P('box-sizing', 'border-box', 1))],
+   vw: 1100, vmax: 1300, mess: 'box'},
+  {kap: 2, auf: 'Aufgabe 2 – Abstände', titel: 'gap: 20px – fester Abstand zwischen den Karten',
+   text: 'Bisher kleben die Karten aneinander. gap setzt einen festen Abstand zwischen die Flex-Elemente – nicht am Rand des Containers.',
+   merk: 'gap = fester Abstand zwischen den Flexelementen.',
+   css: [{sel: '.angebote', r: 'e', props: [P('display', 'flex'), P('flex-wrap', 'wrap'), P('gap', '20px', 1)]}, KARTE2(P('box-sizing', 'border-box'))],
+   vw: 1100, vmax: 1300},
+  {kap: 2, auf: 'Aufgabe 2 – Verteilung', titel: 'justify-content – den freien Platz verteilen',
+   text: 'Das Fenster ist breiter geworden, jetzt gibt es freien Platz in der Zeile. Klicken Sie die Werte oben nacheinander an: flex-start, center, space-between, space-around.',
+   merk: 'gap = fester Abstand zwischen den Elementen. justify-content verteilt den restlichen freien Platz auf der Hauptachse.',
+   css: [{sel: '.angebote', r: 'e', props: [P('display', 'flex'), P('flex-wrap', 'wrap'), P('gap', '20px'), V('justify-content', ['flex-start', 'center', 'space-between', 'space-around'], 'flex-start', 1)]}, KARTE2(P('box-sizing', 'border-box'))],
+   vw: 1300, vmax: 1300, achsen: true},
+  {kap: 2, auf: 'Aufgabe 3 – Ausrichtung', titel: 'align-items – Ausrichtung auf der Querachse',
+   text: 'Die CSS-Karte hat zwei zusätzliche Absätze und ist höher als die anderen. Testen Sie stretch, flex-start und center: align-items richtet die Karten innerhalb der Zeile senkrecht aus.',
+   merk: 'Hauptachse: justify-content · Querachse: align-items.',
+   extra: true,
+   css: [{sel: '.angebote', r: 'e', props: [P('display', 'flex'), P('flex-wrap', 'wrap'), P('gap', '20px'), P('justify-content', 'center'), V('align-items', ['stretch', 'flex-start', 'center'], 'stretch', 1)]}, KARTE2(P('box-sizing', 'border-box'))],
+   vw: 1300, vmax: 1300, achsen: true},
+  {kap: 2, auf: 'Aufgabe 4 – Richtung', titel: 'flex-direction – die Hinweise untereinander oder nebeneinander',
+   text: 'Neuer Bereich div.hinweise mit drei p-Elementen. Mit flex-direction: column stehen sie untereinander, mit row nebeneinander. gap: 10px sorgt für Abstand.',
+   merk: 'flex-direction legt die Richtung der Hauptachse fest: row (Standard) oder column.',
+   extra: true, hinweise: true,
+   css: [{sel: '.angebote', r: 'e', props: [P('display', 'flex'), P('flex-wrap', 'wrap'), P('gap', '20px'), P('justify-content', 'center'), P('align-items', 'stretch')]}, KARTE2(P('box-sizing', 'border-box')),
+         {sel: '.hinweise', r: 'e', props: [P('display', 'flex', 1), V('flex-direction', ['column', 'row'], 'column', 1), P('gap', '10px', 1)]}],
+   vw: 1300, vmax: 1300},
+  {kap: 2, auf: 'Aufgabe 4 – Testen', titel: 'Fenster verkleinern – die Karten brechen um',
+   text: 'Das Browserfenster wird kleiner. Dank flex-wrap: wrap wandern die Workshop-Karten in die nächste Zeile, statt zu schrumpfen. Probieren Sie den Regler selbst aus.',
+   merk: 'Mit flex-wrap: wrap bleibt die Kursübersicht auch auf kleinen Bildschirmen lesbar.',
+   extra: true, hinweise: true,
+   css: [{sel: '.angebote', r: 'e', props: [P('display', 'flex'), P('flex-wrap', 'wrap'), P('gap', '20px'), P('justify-content', 'center'), P('align-items', 'stretch')]}, KARTE2(P('box-sizing', 'border-box')),
+         {sel: '.hinweise', r: 'e', props: [P('display', 'flex'), P('flex-direction', 'column'), P('gap', '10px')]}],
+   vw: 620, vmax: 1300},
+  {kap: 2, auf: 'Zusatz für Schnelle', titel: 'flex-direction: column bei den Karten – die Achsen tauschen',
+   text: 'Stellen Sie flex-direction auf column: Die Hauptachse läuft jetzt nach unten. Dadurch wirkt justify-content senkrecht und align-items waagerecht. justify-content zeigt erst Wirkung, wenn der Container höher ist als sein Inhalt – stellen Sie dafür height: 1000px ein. align-items: stretch verbreitert die Karten nicht, weil sie eine feste width haben.',
+   merk: 'Mit flex-direction ändern sich Haupt- und Querachse – und damit die Wirkung von justify-content und align-items.',
+   extra: true,
+   css: [{sel: '.angebote', r: 'e', props: [P('display', 'flex'), P('flex-wrap', 'wrap'), P('gap', '20px'), V('flex-direction', ['row', 'column'], 'column', 1), V('justify-content', ['flex-start', 'center', 'space-between'], 'flex-start'), V('align-items', ['stretch', 'flex-start', 'center'], 'center'), V('height', ['auto', '1000px'], 'auto')]}, KARTE2(P('box-sizing', 'border-box'))],
+   vw: 1300, vmax: 1300, achsen: true}
+];
+
+/* ---------- Elemente ---------- */
+const $ = id => document.getElementById(id);
+const demo = $('demo'), browser = $('browser'), vwrap = $('vwrap'), slider = $('vw'), tip = $('tip'), dyn = $('dyn');
+const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let schritt = 0, vw = 760, anim = 0, modell = 0;
+const s = () => STEPS[schritt];
+
+const tok = (cls, key, txt) => `<span class="tok ${cls}" tabindex="0" data-tip="${key}">${txt}</span>`;
+const L = (r, sel, inner, neu) => `<span class="line${neu ? ' neu' : ''}" data-r="${r}" data-t="${sel}">${inner}</span>`;
+const oTag = (tag, cls) => `<span class="c-tag">&lt;${tag}</span> <span class="c-attr">class</span>=<span class="c-str">"${cls}"</span><span class="c-tag">&gt;</span>`;
+const cTag = tag => `<span class="c-tag">&lt;/${tag}&gt;</span>`;
+const t = (tag, inner) => `<span class="c-tag">&lt;${tag}&gt;</span>${inner}${cTag(tag)}`;
+
+/* ---------- HTML-Code anzeigen ---------- */
+function renderHTML(st, neuExtra, neuHinweise) {
+  let z = [];
+  if (st.kap === 1) {
+    z.push(L('e', '.reihe', tok('', 'html:reihe', oTag('div', 'reihe'))));
+    z.push(L('k', '.karte', '  ' + tok('', 'html:karte', oTag('section', 'karte')) + 'Karte 1' + cTag('section')));
+    z.push(L('k', '.karte', '  ' + tok('', 'html:karte', oTag('section', 'karte')) + 'Karte 2' + cTag('section')));
+    z.push(L('e', '.reihe', cTag('div')));
+  } else {
+    z.push(L('e', '.angebote', tok('', 'html:angebote', oTag('div', 'angebote'))));
+    for (const n of ['HTML', 'CSS', 'Design', 'Apps']) {
+      if (n === 'CSS' && st.extra) {
+        z.push(L('k', '.karte', '  ' + tok('', 'html:karte', oTag('section', 'karte')) + t('h3', n) + t('p', '…')));
+        z.push(L('k', '.karte', '    ' + tok('', 'html:extra', t('p', '…') + t('p', '…')), neuExtra));
+        z.push(L('k', '.karte', '  ' + cTag('section')));
+      } else {
+        z.push(L('k', '.karte', '  ' + tok('', 'html:karte', oTag('section', 'karte')) + t('h3', n) + t('p', '…') + cTag('section')));
+      }
+    }
+    z.push(L('e', '.angebote', cTag('div')));
+    if (st.hinweise) {
+      z.push(L('e', '.hinweise', tok('', 'html:hinweise', oTag('div', 'hinweise')), neuHinweise));
+      for (const h of ['Beginn 8:30 Uhr', 'Laptop mitbringen', 'Anmeldung bis Freitag'])
+        z.push(L('k', '.hinweise p', '  ' + tok('', 'html:hp', t('p', h)), neuHinweise));
+      z.push(L('e', '.hinweise', cTag('div'), neuHinweise));
+    }
+  }
+  $('html').innerHTML = z.join('');
+}
+
+/* ---------- CSS-Code anzeigen ---------- */
+function renderCSS(st, blitz) {
+  if (!st.css.length) { $('css').innerHTML = L('', '', tok('c-kom', 'leer', '/* noch kein CSS */')); return; }
+  $('css').innerHTML = st.css.map(rule => {
+    const sel = tok(rule.r === 'e' ? 'c-sel-e' : 'c-sel-k', 'sel:' + rule.sel, rule.sel);
+    const props = rule.props.map(pr => {
+      const neu = blitz === undefined ? pr.neu : blitz === pr;
+      return L(rule.r, rule.sel, '  ' + tok('', pr.p + '|' + pr.v, `<span class="c-prop">${pr.p}</span>: <span class="c-val">${pr.v}</span>;`), neu);
+    }).join('');
+    return L(rule.r, rule.sel, sel + ' {') + props + L(rule.r, rule.sel, '}');
+  }).join(L('', '', ' '));
+}
+
+/* ---------- Den Code wirklich anwenden ---------- */
+function anwendenCSS(st) {
+  dyn.textContent = st.css.map(r => `#demo ${r.sel}{${r.props.map(p => p.p + ':' + p.v).join(';')}}`).join('\n');
+  const box = demo.querySelector('.box');
+  box.classList.toggle('zeige-rest', !!st.rest);
+  box.classList.toggle('mit-achsen', !!st.achsen);
+  demo.querySelectorAll('.extra').forEach(e => e.hidden = !st.extra);
+  const h = demo.querySelector('.hinweise'); if (h) h.hidden = !st.hinweise;
+  achsen();
+}
+
+function achsen() {
+  const box = demo.querySelector('.box');
+  const spalte = getComputedStyle(box).flexDirection.startsWith('column');
+  box.querySelector('.ax.haupt').className = 'ax haupt ' + (spalte ? 'v' : 'h');
+  box.querySelector('.ax.quer').className = 'ax quer ' + (spalte ? 'h' : 'v');
+}
+
+function baueDemo(kap) {
+  const ax = '<div class="ax haupt h"><span>Hauptachse · justify-content</span></div><div class="ax quer v"><span>Querachse · align-items</span></div>';
+  if (kap === 1) {
+    demo.innerHTML = `<div class="reihe box" data-label="div.reihe → Elternelement">
+      <section class="karte"><b>Karte 1</b><span class="mess"></span></section>
+      <section class="karte"><b>Karte 2</b><span class="mess"></span></section>${ax}</div>`;
+    $('htmlname').textContent = $('tabname').textContent = 'index.html';
+    $('cssname').textContent = 'style.css';
+    $('optik').textContent = 'Rahmen und Farben in der Vorschau dienen nur der Veranschaulichung – die Anordnung kommt allein aus dem Code links.';
+  } else {
+    const k = (n, p, x = '') => `<section class="karte"><h3>${n}</h3><p>${p}</p>${x}<span class="mess"></span></section>`;
+    demo.innerHTML = `<div class="angebote box" data-label="div.angebote → Elternelement">
+      ${k('HTML', 'Webseiten sinnvoll strukturieren.')}
+      ${k('CSS', 'Farben, Schriften und Layouts.', '<p class="extra">Im Mittelpunkt: Box-Modell und Flexbox.</p><p class="extra">Am Ende: ein eigenes responsives Layout.</p>')}
+      ${k('Design', 'Farbkonzepte und Gestaltungsregeln.')}
+      ${k('Apps', 'Von der Idee zum klickbaren Prototyp.')}${ax}</div>
+      <div class="hinweise box" data-label="div.hinweise → Elternelement" hidden>
+      <p>Beginn 8:30 Uhr</p><p>Laptop mitbringen</p><p>Anmeldung bis Freitag</p></div>`;
+    $('htmlname').textContent = $('tabname').textContent = 'kurse.html';
+    $('cssname').textContent = 'kurse.css';
+    $('optik').textContent = 'Die gestrichelten Rahmen der Elternelemente und die Achsenpfeile dienen nur der Veranschaulichung.';
+  }
+  if (motion) demo.firstElementChild.classList.add('fade');
+  modell = kap;
+  demo.querySelectorAll('.karte').forEach(k => roK.observe(k));
+}
+
+/* ---------- Animation: FLIP ---------- */
+function flip(change) {
+  const els = [...demo.querySelectorAll('.karte, .hinweise p')];
+  const vorher = els.map(e => e.getBoundingClientRect());
+  change();
+  if (!motion) return;
+  els.forEach((e, i) => {
+    const n = e.getBoundingClientRect(), v = vorher[i];
+    if (!n.width || !v.width) return;
+    const dx = v.left - n.left, dy = v.top - n.top, sx = v.width / n.width, sy = v.height / n.height;
+    if (Math.abs(dx) + Math.abs(dy) + Math.abs(sx - 1) + Math.abs(sy - 1) < 0.5) return;
+    e.animate([{transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`, transformOrigin: '0 0'},
+               {transform: 'none', transformOrigin: '0 0'}], {duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)'});
+  });
+}
+
+/* ---------- Browserfenster ---------- */
+function setVW(w) {
+  vw = Math.round(w);
+  browser.style.width = vw + 'px';
+  slider.value = vw;
+  $('vwout').textContent = vw + 'px';
+  skalieren();
+}
+function animVW(ziel) {
+  cancelAnimationFrame(anim);
+  if (!motion) { setVW(ziel); return; }
+  const start = vw, t0 = performance.now(), dauer = 1600;
+  const tick = now => {
+    const p = Math.min(1, (now - t0) / dauer), e = 1 - Math.pow(1 - p, 3);
+    setVW(start + (ziel - start) * e);
+    if (p < 1) anim = requestAnimationFrame(tick);
+  };
+  anim = requestAnimationFrame(tick);
+}
+function skalieren() {
+  const sc = Math.min(1, vwrap.clientWidth / s().vmax);
+  browser.style.transform = `scale(${sc})`;
+  vwrap.style.height = Math.ceil(browser.offsetHeight * sc) + 'px';
+  const box = demo.querySelector('.box');
+  if (box) {
+    const st = getComputedStyle(box);
+    box.style.setProperty('--row', (box.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) + 'px');
+  }
+}
+
+/* ---------- Messwerte in den Karten ---------- */
+function messen() {
+  const modus = s().mess;
+  demo.querySelectorAll('.karte').forEach(k => {
+    const m = k.querySelector('.mess'), cs = getComputedStyle(k);
+    let txt = '', klein = false;
+    if (modus === 'width') {
+      const w = Math.round(parseFloat(cs.width));
+      klein = w < 300 && s().css.some(r => r.sel === '.karte');
+      txt = 'width: ' + w + 'px' + (klein ? '\ngeschrumpft!' : '');
+    } else if (modus === 'box') {
+      const pad = Math.round(parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+      const bor = Math.round(parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth));
+      const ges = k.offsetWidth;
+      txt = cs.boxSizing === 'border-box'
+        ? `Gesamtbreite: ${ges}px\n= width (inkl. ${pad} padding\n  + ${bor} border)`
+        : `Gesamtbreite: ${ges}px\n= ${ges - pad - bor} width\n+ ${pad} padding + ${bor} border`;
+    }
+    m.textContent = txt;
+    k.classList.toggle('klein', klein);
+  });
+}
+
+/* ---------- Varianten-Knöpfe ---------- */
+function renderChips(st) {
+  const varianten = st.css.flatMap(r => r.props.filter(p => p.werte).map(p => ({r, p})));
+  $('chips').innerHTML = varianten.map(({r, p}, i) =>
+    `<div class="chiprow"><code>${r.sel} { ${p.p}:</code>${p.werte.map(w => `<button data-i="${i}" data-w="${w}" aria-pressed="${w === p.v}">${w}</button>`).join('')}</div>`).join('');
+  $('chips').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const {p} = varianten[+b.dataset.i];
+    if (p.v === b.dataset.w) return;
+    flip(() => { p.v = b.dataset.w; renderCSS(st, p); anwendenCSS(st); });
+    renderChips(st);
+    tip.innerHTML = tipFor(p.p, p.v);
+    skalieren(); messen();
+  }));
+}
+
+/* ---------- Schritt anzeigen ---------- */
+function zeige(i, nochmal) {
+  const alt = STEPS[schritt];
+  schritt = i;
+  const st = STEPS[i];
+  $('nr').textContent = i + 1;
+  $('auf').textContent = (st.kap === 1 ? 'Teil 1 · ' : 'Teil 2 · Kursübersicht · ') + st.auf;
+  $('titel').textContent = st.titel;
+  $('text').textContent = st.text;
+  $('merk').textContent = 'Merksatz: ' + st.merk;
+  renderHTML(st, st.extra && !(alt.extra && alt.kap === 2) || (nochmal && st.extra && !STEPS[i - 1].extra), st.hinweise && !alt.hinweise || (nochmal && st.hinweise && !STEPS[i - 1].hinweise));
+  renderCSS(st);
+  renderChips(st);
+  slider.max = st.vmax;
+  if (modell !== st.kap) {
+    baueDemo(st.kap);
+    setVW(STEPS[i - 1] && STEPS[i - 1].kap === st.kap ? STEPS[i - 1].vw : st.vw);
+    anwendenCSS(nochmal && i > 0 && STEPS[i - 1].kap === st.kap ? STEPS[i - 1] : st);
+  } else if (nochmal && i > 0 && STEPS[i - 1].kap === st.kap) {
+    anwendenCSS(STEPS[i - 1]); setVW(STEPS[i - 1].vw);
+  }
+  flip(() => anwendenCSS(st));
+  if (vw !== st.vw) setTimeout(() => animVW(st.vw), motion ? 500 : 0);
+  $('zurueck').disabled = i === 0;
+  $('weiter').disabled = i === STEPS.length - 1;
+  document.querySelectorAll('.kap button').forEach((b, j) => { b.classList.toggle('aktiv', j === i); b.setAttribute('aria-current', j === i ? 'step' : 'false'); });
+  tip.innerHTML = DEFAULT_TIP;
+  skalieren(); messen();
+}
+
+/* ---------- Navigation ---------- */
+const kapitel = [[1, 'Teil 1 · Wiederholung'], [2, 'Teil 2 · Praxisaufgabe Kursübersicht']];
+$('kapitel').innerHTML = kapitel.map(([k, name]) =>
+  `<div class="kap"><strong>${name}</strong>${STEPS.map((st, i) => st.kap === k ? `<button aria-label="Schritt ${i + 1}" data-i="${i}">${i + 1}</button>` : '').join('')}</div>`).join('');
+document.querySelectorAll('.kap button').forEach(b => b.addEventListener('click', () => zeige(+b.dataset.i)));
+$('weiter').addEventListener('click', () => schritt < STEPS.length - 1 && zeige(schritt + 1));
+$('zurueck').addEventListener('click', () => schritt > 0 && zeige(schritt - 1));
+$('nochmal').addEventListener('click', () => zeige(schritt, true));
+$('gross').addEventListener('click', () => { const an = document.body.classList.toggle('gross'); $('gross').setAttribute('aria-pressed', an); $('gross').textContent = an ? '⤡ Code daneben' : '⤢ Große Vorschau'; requestAnimationFrame(skalieren); });
+slider.addEventListener('input', () => { cancelAnimationFrame(anim); setVW(+slider.value); });
+document.addEventListener('keydown', e => {
+  if (e.target === slider || e.target.closest('.chiprow')) return;
+  if (e.key === 'ArrowRight') $('weiter').click();
+  if (e.key === 'ArrowLeft') $('zurueck').click();
+});
+
+/* ---------- Code ↔ Vorschau verbinden ---------- */
+function markiere(el) {
+  document.querySelectorAll('.tok.an').forEach(x => x.classList.remove('an'));
+  demo.querySelectorAll('.hl-e,.hl-k').forEach(x => x.classList.remove('hl-e', 'hl-k'));
+  if (!el) return;
+  el.classList.add('an');
+  const [a, b] = el.dataset.tip.split('|');
+  tip.innerHTML = b !== undefined ? tipFor(a, b) : (TIP[a] || DEFAULT_TIP);
+  const line = el.closest('.line');
+  if (line && line.dataset.t) demo.querySelectorAll(line.dataset.t).forEach(x => x.classList.add(line.dataset.r === 'e' ? 'hl-e' : 'hl-k'));
+}
+const ed = document.querySelector('.editor');
+ed.addEventListener('pointerover', e => { const x = e.target.closest('.tok'); if (x) markiere(x); });
+ed.addEventListener('pointerleave', () => demo.querySelectorAll('.hl-e,.hl-k').forEach(x => x.classList.remove('hl-e', 'hl-k')));
+ed.addEventListener('focusin', e => { const x = e.target.closest('.tok'); if (x) markiere(x); });
+ed.addEventListener('click', e => { const x = e.target.closest('.tok'); if (x) markiere(x); });
+
+const roK = new ResizeObserver(messen);
+const roW = new ResizeObserver(skalieren);
+roW.observe(vwrap); roW.observe(browser);
+
+zeige(0);
+}
+</script>
+</body>
+</html>
